@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agentic AI Platform</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+  <link rel="stylesheet" href="git-push.css">
+  <script src="git-push.js"></script>
+
+  <style>
+    /* =========================================
+       FRIDAY UI — Sidebar overrides
+       ========================================= */
+    :root {
+      --sb-full: 232px;
+      --sb-mini: 56px;
+      --sb-spd:  0.26s;
+      --sb-ease: cubic-bezier(.4,0,.2,1);
+      --c-orange: #FF6200;
+      --c-purple: #4D148C;
+    }
+
+    /* ── Hide old header logo ── */
+    .header .logo { display: none !important; }
+
+    .header {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      height: 48px !important;
+      padding: 0 20px !important;
+      background: #4D148C !important;
+      border-bottom: 1px solid #3a0f6b !important;
+      box-shadow: 0 1px 4px rgba(77,20,140,.3) !important;
+      display: none !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 200 !important;
+    }
+
+    .app {
+      display: flex !important;
+      flex-direction: row !important;
+      height: 100vh !important;
+      overflow: hidden !important;
+    }
+
+    /* =========================================
+       SIDEBAR  — single element, width animates
+       ========================================= */
+    .sidebar {
+      box-sizing: border-box !important;  /* padding included in JS-set width */
+      flex-shrink: 0 !important;
+      /* NO width/min-width — JS inline style owns these */
+      height: 100% !important;
+      background: #fff !important;
+      border-right: 1px solid #e5e7eb !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;        /* clips text/content during collapse */
+      position: relative !important;
+      z-index: 50 !important;
+      transition: width 0.26s cubic-bezier(.4,0,.2,1),
+                  min-width 0.26s cubic-bezier(.4,0,.2,1) !important;
+    }
+    /* .is-collapsed — visual tweaks only, width driven by JS */
+
+    /* =========================================
+       TOGGLE BUTTON — position:fixed, sits above
+       everything, never clipped by overflow:hidden
+       ========================================= */
+    #sb-toggle {
+      position: fixed !important;
+      top: 12px;
+      /* left is set by JS inline style — do not set it here */
+      width: 24px;
+      height: 24px;
+      background: #fff;
+      border: 1.5px solid #d1d5db;
+      border-radius: 50%;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 9999;
+      box-shadow: 0 2px 8px rgba(0,0,0,.14);
+      transition: left 0.26s cubic-bezier(.4,0,.2,1), background .15s;
+    }
+    #sb-toggle:hover { background: #f3f4f6; }
+
+    #sb-toggle i {
+      font-size: 15px;
+      color: #6b7280;
+      line-height: 1;
+      display: block;
+      transition: transform 0.26s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Arrow flip only — left position handled by JS */
+    #sb-toggle.is-collapsed i {
+      transform: rotate(180deg);
+    }
+
+    /* Google Font import for brand */
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&family=Inter:wght@400;500;600&display=swap');
+
+    /* =========================================
+       BRAND BLOCK
+       ========================================= */
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 12px 15px;
+      border-bottom: 1px solid #ede8f5;
+      background: #ffffff;
+      flex-shrink: 0;
+      overflow: hidden;
+      min-height: 72px;
+    }
+
+    .sb-brand-icon {
+      flex-shrink: 0;
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #4D148C 0%, #4D148C 50%, #FF6200 50%, #FF6200 100%);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(77,20,140,.35);
+    }
+    .sb-brand-icon i { color: #fff; font-size: 19px; }
+
+    .sb-brand-text {
+      flex: 1; min-width: 0; overflow: hidden;
+      opacity: 1;
+      transition: opacity var(--sb-spd) var(--sb-ease);
+    }
+    .sidebar.is-collapsed .sb-brand-text {
+      opacity: 0; pointer-events: none;
+    }
+    .sb-brand-name {
+      display: block;
+      font-family: 'Montserrat', 'Arial Black', sans-serif;
+      font-size: 18px; font-weight: 900;
+      letter-spacing: 3.5px;
+      color: #4D148C;
+      white-space: nowrap;
+      line-height: 1;
+      text-shadow: 0 1px 0 rgba(77,20,140,.15);
+    }
+    .sb-brand-tagline {
+      display: block;
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      font-size: 8.5px;
+      font-weight: 600;
+      color: #CC4A00;
+      letter-spacing: 0.3px;
+      margin-top: 5px;
+      line-height: 1.4;
+      white-space: normal;
+      opacity: 0.95;
+    }
+
+    /* =========================================
+       NAV
+       ========================================= */
+    .sb-nav {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 6px 0 4px;
+    }
+    .menu-group { padding: 2px 8px; }
+    .menu-title {
+      display: flex !important; align-items: center; gap: 11px;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+      font-size: 13.5px; font-weight: 500; color: #374151;
+      white-space: nowrap; overflow: hidden;
+      transition: background .15s, color .15s; position: relative;
+    }
+    .menu-title:hover { background: #f9fafb; color: #111827; }
+    .menu-title.active {
+      background: #fff4ed; color: var(--c-orange); font-weight: 600;
+    }
+    .menu-title.active::before {
+      content: ''; position: absolute; left: 0; top: 20%;
+      height: 60%; width: 3px; background: var(--c-orange);
+      border-radius: 0 3px 3px 0;
+    }
+    .menu-title i { flex-shrink: 0; font-size: 17px; }
+
+    .sb-label {
+      flex: 1; overflow: hidden; text-overflow: ellipsis;
+      opacity: 1; transition: opacity var(--sb-spd) var(--sb-ease);
+    }
+    .sidebar.is-collapsed .sb-label {
+      opacity: 0; pointer-events: none;
+    }
+
+    /* Tooltip on hover when collapsed */
+    .sidebar.is-collapsed .menu-title:hover::after {
+      content: attr(data-tip);
+      position: fixed;
+      left: calc(var(--sb-mini) + 10px);
+      background: #1f2937; color: #fff;
+      font-size: 12px; font-weight: 500;
+      padding: 5px 11px; border-radius: 6px;
+      white-space: nowrap; pointer-events: none;
+      z-index: 99999;
+      box-shadow: 0 4px 14px rgba(0,0,0,.18);
+    }
+
+    /* =========================================
+       PROFILE
+       ========================================= */
+    .sb-profile {
+      display: flex !important; align-items: center; gap: 10px;
+      padding: 11px 12px; border-top: 1px solid #f0f0f0;
+      background: #fafafa; overflow: hidden;
+      cursor: pointer; flex-shrink: 0;
+      transition: background .15s;
+    }
+    .sb-profile:hover { background: #f3f4f6; }
+
+    .sb-avatar-wrap { position: relative; flex-shrink: 0; }
+    .sb-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--c-purple), #7c3aed);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+      box-shadow: 0 2px 8px rgba(77,20,140,.30); user-select: none;
+    }
+    .sb-avatar-dot {
+      position: absolute; bottom: 0; right: 0;
+      width: 9px; height: 9px; background: #10b981;
+      border: 2px solid #fafafa; border-radius: 50%;
+    }
+
+    .sb-profile-text {
+      overflow: hidden; white-space: nowrap;
+      opacity: 1; transition: opacity var(--sb-spd) var(--sb-ease);
+    }
+    .sidebar.is-collapsed .sb-profile-text {
+      opacity: 0; pointer-events: none;
+    }
+    .sb-profile-text strong {
+      display: block; font-size: 13px; font-weight: 600; color: #111827;
+    }
+
+    /* Blinking green dot on avatar */
+    @keyframes blink-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.2; transform: scale(0.7); }
+    }
+    .sb-avatar-dot {
+      animation: blink-dot 1.4s ease-in-out infinite !important;
+    }
+    .sb-profile-text small {
+      display: block; font-size: 11px; color: #9ca3af; margin-top: 1px;
+    }
+
+    /* ── Content area ── */
+    .content {
+      flex: 1 !important; overflow-y: auto !important; min-width: 0 !important;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER — status pill only -->
+<div class="header">
+  <div class="header-right">
+    <div class="header-pill">
+      <span class="dot"></span>
+      System Online
+    </div>
+  </div>
+</div>
+
+<!-- TOGGLE — outside .app so overflow:hidden never clips it -->
+<div id="sb-toggle" title="Toggle sidebar">
+  <i class="ri-arrow-left-s-line"></i>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+
+    <!-- Brand -->
+    <div class="sb-brand">
+      <div class="sb-brand-icon"><i class="ri-robot-2-line"></i></div>
+      <div class="sb-brand-text">
+        <span class="sb-brand-name">FRIDAY</span>
+        <span class="sb-brand-tagline"><strong>F</strong>edEx <strong>R</strong>easoning &amp; <strong>I</strong>ntelligent <strong>D</strong>evelopment <strong>A</strong>ssistant s<strong>Y</strong>stem</span>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <div class="sb-nav">
+
+      <div class="menu-group">
+        <div class="menu-title active" data-tip="Home" onclick="setActive(this); loadTab('home')">
+          <i class="ri-home-4-line" style="color:#FF6200"></i>
+          <span class="sb-label">Home</span>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title" data-tip="Code Review" onclick="setActive(this); loadTab('review')">
+          <i class="ri-shield-check-line" style="color:#6366f1"></i>
+          <span class="sb-label">Code Review</span>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title" data-tip="Documentation" onclick="setActive(this); loadTab('docs')">
+          <i class="ri-file-text-line" style="color:#06b6d4"></i>
+          <span class="sb-label">Documentation</span>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title" data-tip="Testing" onclick="setActive(this); loadTab('tests')">
+          <i class="ri-test-tube-line" style="color:#10b981"></i>
+          <span class="sb-label">Testing</span>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title" data-tip="API Intelligence" onclick="setActive(this); loadTab('api')">
+          <i class="ri-server-line" style="color:#f59e0b"></i>
+          <span class="sb-label">API Intelligence</span>
+        </div>
+      </div>
+
+      <div class="menu-group">
+        <div class="menu-title" data-tip="AI Understanding" onclick="setActive(this); loadTab('understand')">
+          <i class="ri-brain-line" style="color:#f43f5e"></i>
+          <span class="sb-label">AI Understanding</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Profile -->
+    <div class="sb-profile">
+      <div class="sb-avatar-wrap">
+        <div class="sb-avatar">H</div>
+        <div class="sb-avatar-dot"></div>
+      </div>
+      <div class="sb-profile-text">
+        <strong>Harish</strong>
+        <small>FRIDAY AI Workspace</small>
+      </div>
+    </div>
+
+  </div><!-- /sidebar -->
+
+  <!-- MAIN CONTENT -->
+  <div class="content" id="content"></div>
+
+</div><!-- /app -->
+
+<!-- FOOTER -->
+<div class="footer">v1.0</div>
+
+<script>
+  (function () {
+    var sidebar  = document.getElementById('sidebar');
+    var toggle   = document.getElementById('sb-toggle');
+    var collapsed = false;
+
+    var SB_FULL = 248;   // px — matches original styles.css sidebar width
+    var SB_MINI =  56;   // px — icon-only collapsed width
+
+    function applyState() {
+      if (collapsed) {
+        sidebar.style.width    = SB_MINI + 'px';
+        sidebar.style.minWidth = SB_MINI + 'px';
+        sidebar.style.maxWidth = SB_MINI + 'px';  /* belt-and-suspenders     */
+        sidebar.style.padding  = '18px 0 28px';   /* zero h-padding so icons centre */
+        toggle.style.left      = (SB_MINI - 12) + 'px';
+        sidebar.classList.add('is-collapsed');
+        toggle.classList.add('is-collapsed');
+      } else {
+        sidebar.style.width    = SB_FULL + 'px';
+        sidebar.style.minWidth = SB_FULL + 'px';
+        sidebar.style.maxWidth = '';
+        sidebar.style.padding  = '';              /* restore CSS default      */
+        toggle.style.left      = (SB_FULL - 12) + 'px';
+        sidebar.classList.remove('is-collapsed');
+        toggle.classList.remove('is-collapsed');
+      }
+    }
+
+    toggle.addEventListener('click', function () {
+      collapsed = !collapsed;
+      applyState();
+    });
+
+    /* Initialise — JS owns the width from page load */
+    applyState();
+  })();
+
+  window.onload = function () {
+    loadTab('home');
+  };
+</script>
+
+</body>
+</html>

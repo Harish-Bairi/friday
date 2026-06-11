@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agentic AI Platform</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+  <link rel="stylesheet" href="git-push.css">
+  <script src="git-push.js"></script>
+  
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-text-group">
+      <span class="logo-name">FRIDAY</span>
+      <span class="logo-tagline">FedEx Reasoning &amp; Intelligent Development Assistant for You</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="header-pill">
+      <span class="dot"></span>
+      System Online
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+  <div class="menu-group">
+    <div class="menu-title active" onclick="setActive(this); loadTab('home')">
+      <i class="ri-home-4-line" style="color:#FF6200"></i>
+      Home
+    </div>
+  </div>
+
+  <div class="menu-group">
+    <div class="menu-title" onclick="setActive(this); loadTab('review')">
+      <i class="ri-shield-check-line" style="color:#6366f1"></i>
+      Code Review
+    </div>
+  </div>
+
+  <div class="menu-group">
+    <div class="menu-title" onclick="setActive(this); loadTab('docs')">
+      <i class="ri-file-text-line" style="color:#06b6d4"></i>
+      Documentation
+    </div>
+  </div>
+
+  <div class="menu-group">
+    <div class="menu-title" onclick="setActive(this); loadTab('tests')">
+      <i class="ri-test-tube-line" style="color:#10b981"></i>
+      Testing
+    </div>
+  </div>
+
+  <div class="menu-group">
+    <div class="menu-title" onclick="setActive(this); loadTab('api')">
+      <i class="ri-server-line" style="color:#f59e0b"></i>
+      API Intelligence
+    </div>
+  </div>
+
+  <div class="menu-group">
+    <div class="menu-title" onclick="setActive(this); loadTab('understand')">
+      <i class="ri-brain-line" style="color:#f43f5e"></i>
+      AI Understanding
+    </div>
+  </div>
+
+
+  <!-- PROFILE -->
+  <div class="sidebar-profile">
+    <div class="sidebar-user-icon">
+      <i class="ri-user-star-fill"></i>
+    </div>
+    <div class="sidebar-profile-copy">
+      <strong>Harish Roja</strong>
+      <small>FRIDAY AI Workspace</small>
+    </div>
+  </div>
+
+</div>
+  <!-- MAIN CONTENT -->
+  <div class="content" id="content"></div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">v2.0</div>
+
+<script>
+  window.onload = function () {
+    loadTab("home");
+  };
+</script>
+
+</body>
+</html>
