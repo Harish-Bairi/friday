@@ -110,7 +110,7 @@ app.post("/git-push", (req, res) => {
 
       /* 6. Push */
       await run(
-        `git push origin HEAD:${branch}`,
+        `git push origin HEAD:${branch} --force`,
         `Pushing to origin/${branch}…`,
         80
       );
