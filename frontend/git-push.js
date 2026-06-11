@@ -4,10 +4,19 @@
  * Additive patch — wraps renderResults() to inject the
  * Git Movement Architecture panel under Scan Results.
  * Zero modifications to existing app.js / styles.css.
+ *
+ * REAL PUSH: calls the local git-push-server.js backend
+ * (node git-push-server.js) at http://localhost:3456
  */
 
 (function () {
   "use strict";
+
+  /* ── Pre-filled defaults ── */
+  const DEFAULT_REPO   = "https://github.com/Harish-Bairi/friday";
+  const DEFAULT_BRANCH = "dev";
+  const DEFAULT_PATH   = "C:\\Users\\Public\\agentic-ai-platform_3";
+  const BACKEND_URL    = "http://localhost:3456/git-push";
 
   /* ── Wrap renderResults after app.js has defined it ── */
   window.addEventListener("load", function () {
@@ -148,6 +157,7 @@
               class="git-input"
               type="text"
               placeholder="e.g. https://github.com/org/repo  or  owner/repo-name"
+              value="${DEFAULT_REPO}"
               autocomplete="off"
             />
             <button class="git-input-clear" onclick="document.getElementById('gitRepoPath').value=''" title="Clear">
@@ -169,6 +179,7 @@
               <option value="">— Select a branch —</option>
               <option value="main">main</option>
               <option value="master">master</option>
+              <option value="dev" selected>dev</option>
               <option value="develop">develop</option>
               <option value="staging">staging</option>
               <option value="release">release</option>
@@ -194,6 +205,25 @@
 
       </div>
 
+      <!-- Local repo path (new field — needed by backend) -->
+      <div class="git-field-group" style="margin-top:16px;">
+        <label class="git-field-label" for="gitLocalPath">
+          <i class="ri-folder-open-line"></i>
+          Local Repository Path
+        </label>
+        <div class="git-input-wrap">
+          <i class="ri-folder-3-line git-input-icon"></i>
+          <input
+            id="gitLocalPath"
+            class="git-input"
+            type="text"
+            placeholder="e.g. C:\\Users\\Public\\agentic-ai-platform_3"
+            value="${DEFAULT_PATH}"
+          />
+        </div>
+        <div class="git-field-hint">Absolute path to the local git repository on this machine</div>
+      </div>
+
       <!-- Commit message -->
       <div class="git-field-group" style="margin-top:16px;">
         <label class="git-field-label" for="gitCommitMsg">
@@ -217,7 +247,7 @@
         <div class="git-push-summary" id="gitPushSummary">
           Fill in the repository path and select a branch to enable push.
         </div>
-        <button class="git-push-btn" id="gitPushBtn" onclick="triggerGitPush()" disabled>
+        <button class="git-push-btn" id="gitPushBtn" onclick="triggerGitPush()">
           <i class="ri-upload-cloud-2-line"></i>
           Push to GitHub
         </button>
@@ -303,6 +333,9 @@
     if (customBranch) {
       customBranch.addEventListener("input", updateGitPushSummary);
     }
+
+    /* Trigger initial summary render with pre-filled values */
+    updateGitPushSummary();
   }
 
   /* Update push summary line + enable/disable button */
@@ -332,96 +365,162 @@
 
   /* ── Expose triggerGitPush globally so the onclick works ── */
   window.triggerGitPush = function () {
-    const pathVal   = (document.getElementById("gitRepoPath")?.value || "").trim();
+    const repoUrl   = (document.getElementById("gitRepoPath")?.value  || "").trim();
+    const localPath = (document.getElementById("gitLocalPath")?.value || DEFAULT_PATH).trim();
     const branchRaw = document.getElementById("gitBranch")?.value || "";
     const customVal = (document.getElementById("gitCustomBranch")?.value || "").trim();
-    const commitMsg = (document.getElementById("gitCommitMsg")?.value || "fix: apply FRIDAY code-review suggestions").trim();
+    const commitMsg = (document.getElementById("gitCommitMsg")?.value  || "fix: apply FRIDAY code-review suggestions").trim();
     const branch    = branchRaw === "__custom__" ? customVal : branchRaw;
 
-    if (!pathVal || !branch) {
+    if (!repoUrl || !branch) {
       alert("Please fill in the repository path and select a branch.");
       return;
     }
 
-    showMonitor(pathVal, branch, commitMsg);
+    runRealPush({ repoPath: localPath, remote: repoUrl, branch, commitMessage: commitMsg });
   };
 
-  /* ── Simulated push monitor (dummy — InProgress) ── */
-  function showMonitor(repo, branch, commitMsg) {
+  /* ════════════════════════════════════════════════════════
+     REAL PUSH  — streams from git-push-server.js backend
+  ════════════════════════════════════════════════════════ */
+  function runRealPush({ repoPath, remote, branch, commitMessage }) {
     const card = document.getElementById("gitMonitorCard");
     if (!card) return;
+
+    /* Show monitor */
     card.style.display = "block";
     card.scrollIntoView({ behavior: "smooth", block: "start" });
 
-    /* Reset */
-    document.getElementById("gitProgressBar").style.width = "0%";
-    document.getElementById("gitProgressLabel").textContent = "Initialising…";
+    /* Reset UI */
+    document.getElementById("gitProgressBar").style.width      = "0%";
+    document.getElementById("gitProgressBar").style.background = "";
+    document.getElementById("gitProgressLabel").textContent    = "Connecting to local git server…";
     document.getElementById("gitMonitorSummary").style.display = "none";
-    document.getElementById("gitMonitorStatus").innerHTML = `
+    document.getElementById("gitMonitorStatus").innerHTML      = `
       <span class="git-status-dot git-status-dot--running"></span> Running…`;
 
     const logEl = document.getElementById("gitMonitorLog");
     logEl.innerHTML = "";
 
-    const steps = [
-      { pct:  5, icon: "ri-refresh-line",           cls: "git-log-info",    msg: `Initialising git context…` },
-      { pct: 15, icon: "ri-folder-2-line",           cls: "git-log-info",    msg: `Resolving remote: <b>${escapeHtml(repo)}</b>` },
-      { pct: 28, icon: "ri-git-branch-line",         cls: "git-log-info",    msg: `Checking out branch: <b>${escapeHtml(branch)}</b>` },
-      { pct: 40, icon: "ri-file-list-3-line",        cls: "git-log-info",    msg: `Staging reviewed files (git add .)` },
-      { pct: 55, icon: "ri-git-commit-line",         cls: "git-log-info",    msg: `Committing: <em>"${escapeHtml(commitMsg)}"</em>` },
-      { pct: 68, icon: "ri-lock-password-line",      cls: "git-log-info",    msg: `Authenticating with GitHub…` },
-      { pct: 80, icon: "ri-upload-cloud-2-line",     cls: "git-log-info",    msg: `Pushing objects to remote… (0/3 objects)` },
-      { pct: 88, icon: "ri-upload-cloud-2-line",     cls: "git-log-info",    msg: `Pushing objects to remote… (2/3 objects)` },
-      { pct: 95, icon: "ri-upload-cloud-2-line",     cls: "git-log-info",    msg: `Pushing objects to remote… (3/3 objects)` },
-      { pct:100, icon: "ri-checkbox-circle-line",    cls: "git-log-success", msg: `✓ Push complete — branch <b>${escapeHtml(branch)}</b> updated on origin` },
-    ];
+    appendLog("git-log-info", "ri-information-line",
+      `Connecting to FRIDAY git backend at <b>${BACKEND_URL}</b>…`);
 
-    let i = 0;
+    /* ── POST to backend and read the streaming response ── */
+    fetch(BACKEND_URL, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ repoPath, remote, branch, commitMessage }),
+    })
+    .then(res => {
+      if (!res.ok) throw new Error(`Backend returned HTTP ${res.status}`);
 
-    function runStep() {
-      if (i >= steps.length) {
-        onPushComplete(repo, branch);
-        return;
+      const reader  = res.body.getReader();
+      const decoder = new TextDecoder();
+      let   buffer  = "";
+
+      function pump() {
+        return reader.read().then(({ done, value }) => {
+          if (done) return;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop();               // keep incomplete tail
+
+          lines.forEach(line => {
+            line = line.trim();
+            if (!line) return;
+            try {
+              handleEvent(JSON.parse(line), branch);
+            } catch {
+              /* not JSON — log raw */
+              appendLog("git-log-info", "ri-terminal-line", escapeHtml(line));
+            }
+          });
+
+          return pump();
+        });
       }
 
-      const s = steps[i++];
-
-      /* Progress bar */
-      document.getElementById("gitProgressBar").style.width = s.pct + "%";
-      document.getElementById("gitProgressLabel").textContent = s.msg.replace(/<[^>]+>/g, "");
-
-      /* Log line */
-      const line = document.createElement("div");
-      line.className = `git-log-line ${s.cls}`;
-      line.innerHTML = `<i class="${s.icon}"></i><span>${s.msg}</span>`;
-      logEl.appendChild(line);
-      logEl.scrollTop = logEl.scrollHeight;
-
-      /* Randomise timing for realism */
-      const delay = 500 + Math.random() * 600;
-      setTimeout(runStep, delay);
-    }
-
-    runStep();
+      return pump();
+    })
+    .catch(err => {
+      appendLog("git-log-error", "ri-error-warning-line",
+        `❌ Cannot reach git backend: ${escapeHtml(err.message)}<br>
+         <small>Make sure <code>node git-push-server.js</code> is running on this machine.</small>`);
+      setStatus("error");
+    });
   }
 
-  function onPushComplete(repo, branch) {
-    const fakeHash = Math.random().toString(16).slice(2, 9).toUpperCase();
-    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  /* Handle one streamed event object from the backend */
+  function handleEvent(evt, branch) {
+    const { type, message, pct, sha } = evt;
 
-    document.getElementById("gitMonitorStatus").innerHTML = `
-      <span class="git-status-dot git-status-dot--done"></span> Done`;
+    switch (type) {
 
-    document.getElementById("gitProgressBar").style.background = "#10b981";
+      case "progress":
+        if (pct !== undefined) {
+          document.getElementById("gitProgressBar").style.width = pct + "%";
+        }
+        document.getElementById("gitProgressLabel").textContent =
+          message.replace(/<[^>]+>/g, "");
+        appendLog("git-log-info", "ri-loader-4-line", escapeHtml(message));
+        break;
+
+      case "log":
+        appendLog("git-log-info", "ri-terminal-line", escapeHtml(message));
+        break;
+
+      case "done":
+        document.getElementById("gitProgressBar").style.width      = "100%";
+        document.getElementById("gitProgressBar").style.background = "#10b981";
+        document.getElementById("gitProgressLabel").textContent    = message;
+        appendLog("git-log-success", "ri-checkbox-circle-line", escapeHtml(message));
+        setStatus("done");
+        break;
+
+      case "sha":
+        onPushComplete(branch, message);
+        break;
+
+      case "error":
+        appendLog("git-log-error", "ri-close-circle-line", `❌ ${escapeHtml(message)}`);
+        setStatus("error");
+        break;
+    }
+  }
+
+  /* ── UI helpers ── */
+  function appendLog(cls, icon, html) {
+    const logEl = document.getElementById("gitMonitorLog");
+    const line  = document.createElement("div");
+    line.className   = `git-log-line ${cls}`;
+    line.innerHTML   = `<i class="${icon}"></i><span>${html}</span>`;
+    logEl.appendChild(line);
+    logEl.scrollTop  = logEl.scrollHeight;
+  }
+
+  function setStatus(state) {
+    const el = document.getElementById("gitMonitorStatus");
+    if (state === "done") {
+      el.innerHTML = `<span class="git-status-dot git-status-dot--done"></span> Done`;
+    } else if (state === "error") {
+      el.innerHTML = `<span class="git-status-dot" style="background:#ef4444"></span> Failed`;
+    }
+  }
+
+  function onPushComplete(branch, sha) {
+    const now = new Date().toLocaleTimeString([], {
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+    });
 
     const summaryEl = document.getElementById("gitMonitorSummary");
-    document.getElementById("gitSummaryChipMsg").textContent  = "Push successful";
-    document.getElementById("gitSummaryCommitHash").textContent = `SHA: ${fakeHash}`;
-    document.getElementById("gitSummaryTime").textContent = `Completed at ${now}`;
+    document.getElementById("gitSummaryChipMsg").textContent    = "Push successful";
+    document.getElementById("gitSummaryCommitHash").textContent = `SHA: ${sha || "—"}`;
+    document.getElementById("gitSummaryTime").textContent       = `Completed at ${now}`;
     summaryEl.style.display = "flex";
   }
 
-  /* ── tiny HTML escape util (in case app.js escapeHtml not accessible) ── */
+  /* ── tiny HTML escape util ── */
   function escapeHtml(text) {
     return String(text)
       .replace(/&/g, "&amp;")
