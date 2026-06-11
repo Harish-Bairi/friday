@@ -34,7 +34,7 @@ app.use(express.json());
  */
 app.post("/git-push", (req, res) => {
   const {
-    repoPath    = "C:\\Users\\Public\\agentic-ai-platform_3",
+    repoPath    = "C:\\Users\\Public\\Samples\\Project_1",
     remote      = "https://github.com/Harish-Bairi/friday",
     branch      = "dev",
     commitMessage = "fix: apply FRIDAY code-review suggestions",
