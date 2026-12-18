@@ -15,7 +15,7 @@
   /* ── Pre-filled defaults ── */
   const DEFAULT_REPO   = "https://github.com/Harish-Bairi/friday";
   const DEFAULT_BRANCH = "dev";
-  const DEFAULT_PATH   = "C:\\Users\\Public\\agentic-ai-platform_3";
+  const DEFAULT_PATH   = "C:\\Users\\Public\\Samples\\Project_1";
   const BACKEND_URL    = "http://localhost:3456/git-push";
 
   /* ── Wrap renderResults after app.js has defined it ── */
@@ -217,7 +217,7 @@
             id="gitLocalPath"
             class="git-input"
             type="text"
-            placeholder="e.g. C:\\Users\\Public\\agentic-ai-platform_3"
+            placeholder="e.g. C:\\Users\\Public\\Samples\\Project_1"
             value="${DEFAULT_PATH}"
           />
         </div>
